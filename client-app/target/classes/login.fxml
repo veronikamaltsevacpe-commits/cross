@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.chat.client.controller.LoginController"
+      spacing="15"
+      alignment="CENTER"
+      style="-fx-padding: 30;">
+
+    <Label text="Вхід в чат"
+           style="-fx-font-size: 24; -fx-font-weight: bold;"/>
+
+    <TextField fx:id="usernameField"
+               promptText="Ім'я користувача"
+               prefWidth="300"/>
+
+    <PasswordField fx:id="passwordField"
+                   promptText="Пароль"
+                   prefWidth="300"/>
+
+    <HBox spacing="10"
+          alignment="CENTER">
+        <Button fx:id="loginButton"
+                text="Увійти"
+                prefWidth="145"
+                defaultButton="true"/>
+        <Button fx:id="registerButton"
+                text="Реєстрація"
+                prefWidth="145"/>
+    </HBox>
+
+    <Label fx:id="statusLabel"
+           minHeight="20"
+           style="-fx-text-fill: red;"/>
+</VBox>

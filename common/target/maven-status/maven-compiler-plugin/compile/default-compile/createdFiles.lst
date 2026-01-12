@@ -1,0 +1,14 @@
+com\chat\common\dto\MessageSendDto$MessageSendDtoBuilder.class
+com\chat\common\dto\AuthResponse.class
+com\chat\common\dto\UserDto.class
+com\chat\common\dto\AuthResponse$AuthResponseBuilder.class
+com\chat\common\dto\MessageSendDto.class
+com\chat\common\dto\MessageType.class
+com\chat\common\dto\MessageDto.class
+com\chat\common\dto\UserDto$UserDtoBuilder.class
+com\chat\common\dto\RegisterRequest.class
+com\chat\common\dto\AuthRequest.class
+com\chat\common\dto\ChatDto.class
+com\chat\common\dto\MessageDto$MessageDtoBuilder.class
+com\chat\common\dto\ChatDto$ChatDtoBuilder.class
+com\chat\common\dto\UserStatus.class
