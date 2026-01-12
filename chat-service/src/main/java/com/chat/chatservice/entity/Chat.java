@@ -2,6 +2,7 @@ package com.chat.chatservice.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -14,13 +15,10 @@ public class Chat {
     @Column(unique = true)
     private String chatId;
 
-    @ElementCollection
-    @CollectionTable(
-            name = "chat_participants",
-            joinColumns = @JoinColumn(name = "chat_id")
-    )
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "chat_participants", joinColumns = @JoinColumn(name = "chat_id"))
     @Column(name = "participant_username")
-    private Set<String> participants;
+    private Set<String> participants = new HashSet<>();
 
     private LocalDateTime createdAt;
 
@@ -35,24 +33,9 @@ public class Chat {
 
     public static class ChatBuilder {
         private Chat chat = new Chat();
-
-        public ChatBuilder chatId(String chatId) {
-            chat.chatId = chatId;
-            return this;
-        }
-
-        public ChatBuilder participants(Set<String> participants) {
-            chat.participants = participants;
-            return this;
-        }
-
-        public ChatBuilder createdAt(LocalDateTime createdAt) {
-            chat.createdAt = createdAt;
-            return this;
-        }
-
-        public Chat build() {
-            return chat;
-        }
+        public ChatBuilder chatId(String chatId) { chat.chatId = chatId; return this; }
+        public ChatBuilder participants(Set<String> participants) { chat.participants = participants; return this; }
+        public ChatBuilder createdAt(LocalDateTime createdAt) { chat.createdAt = createdAt; return this; }
+        public Chat build() { return chat; }
     }
 }

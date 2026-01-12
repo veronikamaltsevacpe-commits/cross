@@ -1,7 +1,8 @@
 target/
 *.class
+*.jar
+*.lst
 .idea/
 .vscode/
-*.jar
+*.iml
 *.log
-.DS_Store

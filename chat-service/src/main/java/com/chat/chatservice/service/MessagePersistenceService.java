@@ -8,7 +8,6 @@ import com.chat.common.dto.MessageDto;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
-import java.util.HashSet;
 import java.util.Set;
 
 @Service
@@ -25,14 +24,12 @@ public class MessagePersistenceService {
     public Message saveMessage(String chatId, String sender, MessageDto messageDto) {
         Chat chat = chatRepository.findByChatId(chatId)
                 .orElseGet(() -> {
-                    Set<String> users = new HashSet<>();
-                    users.add(sender);
-                    users.add(messageDto.getRecipient());
-                    return chatRepository.save(Chat.builder()
+                    Chat newChat = Chat.builder()
                             .chatId(chatId)
-                            .participants(users)
+                            .participants(Set.of(sender, messageDto.getRecipient()))
                             .createdAt(LocalDateTime.now())
-                            .build());
+                            .build();
+                    return chatRepository.save(newChat);
                 });
 
         Message message = Message.builder()

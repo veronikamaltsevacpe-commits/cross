@@ -37,6 +37,7 @@ services:
       - auth-postgres
       - rabbitmq
     environment:
+      - SERVER_PORT=8081
       - SPRING_DATASOURCE_URL=jdbc:postgresql://auth-postgres:5432/auth_db
       - SPRING_DATASOURCE_USERNAME=auth
       - SPRING_DATASOURCE_PASSWORD=auth
@@ -53,6 +54,7 @@ services:
       - chat-postgres
       - rabbitmq
     environment:
+      - SERVER_PORT=8082
       - SPRING_DATASOURCE_URL=jdbc:postgresql://chat-postgres:5432/chatdb
       - SPRING_DATASOURCE_USERNAME=chatuser
       - SPRING_DATASOURCE_PASSWORD=chatpass

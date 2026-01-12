@@ -14,14 +14,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
-
 import java.util.Arrays;
 import java.util.List;
 
 @Service
 public class ChatService {
     private static final Logger log = LoggerFactory.getLogger(ChatService.class);
-
     private final ChatUserRepository chatUserRepository;
     private final ChatRepository chatRepository;
     private final MessageRepository messageRepository;
@@ -30,13 +28,7 @@ public class ChatService {
     private final RabbitTemplate rabbitTemplate;
     private final MessagePersistenceService messagePersistenceService;
 
-    public ChatService(ChatUserRepository chatUserRepository,
-                       ChatRepository chatRepository,
-                       MessageRepository messageRepository,
-                       ChatWorkerManager chatWorkerManager,
-                       SimpMessagingTemplate messagingTemplate,
-                       RabbitTemplate rabbitTemplate,
-                       MessagePersistenceService messagePersistenceService) {
+    public ChatService(ChatUserRepository chatUserRepository, ChatRepository chatRepository, MessageRepository messageRepository, ChatWorkerManager chatWorkerManager, SimpMessagingTemplate messagingTemplate, RabbitTemplate rabbitTemplate, MessagePersistenceService messagePersistenceService) {
         this.chatUserRepository = chatUserRepository;
         this.chatRepository = chatRepository;
         this.messageRepository = messageRepository;
@@ -47,64 +39,35 @@ public class ChatService {
     }
 
     public void processPrivateMessage(MessageDto messageDto, String sender) {
-        if (!chatUserRepository.existsByUsername(messageDto.getRecipient())) {
-            log.error("Recipient {} not found", messageDto.getRecipient());
-            return;
-        }
-
+        if (!chatUserRepository.existsByUsername(messageDto.getRecipient())) return;
         String chatId = generateChatId(sender, messageDto.getRecipient());
-
         chatWorkerManager.submit(chatId, () -> {
             try {
                 Message savedMessage = messagePersistenceService.saveMessage(chatId, sender, messageDto);
                 MessageDto responseDto = convertToDto(savedMessage);
-
                 rabbitTemplate.convertAndSend("chat.exchange", "message.private", responseDto);
-
-                messagingTemplate.convertAndSendToUser(
-                        messageDto.getRecipient(),
-                        "/queue/messages",
-                        responseDto
-                );
-
-                log.info("Message from {} delivered to {}", sender, messageDto.getRecipient());
-            } catch (Exception e) {
-                log.error("Error processing message: {}", e.getMessage());
-            }
+                messagingTemplate.convertAndSendToUser(messageDto.getRecipient(), "/queue/messages", responseDto);
+            } catch (Exception e) { log.error(e.getMessage()); }
         });
     }
 
     public List<Chat> getUserChats(String username) {
-        return chatRepository.findByParticipant(username);
+        return chatRepository.findByParticipantsContaining(username);
     }
 
     public boolean isUserParticipant(String chatId, String username) {
-        return chatRepository.findByChatId(chatId)
-                .map(chat -> chat.getParticipants().contains(username))
-                .orElse(false);
+        return chatRepository.findByChatId(chatId).map(chat -> chat.getParticipants().contains(username)).orElse(false);
     }
 
     public Page<MessageDto> getChatMessages(String chatId, int page, int size) {
-        return messageRepository.findByChatChatIdOrderByCreatedAtDesc(chatId, PageRequest.of(page, size))
-                .map(this::convertToDto);
+        return messageRepository.findByChatChatIdOrderByCreatedAtDesc(chatId, PageRequest.of(page, size)).map(this::convertToDto);
     }
 
     private String generateChatId(String user1, String user2) {
-        String[] users = {user1, user2};
-        Arrays.sort(users);
-        return users[0] + "_" + users[1];
+        String[] users = {user1, user2}; Arrays.sort(users); return users[0] + "_" + users[1];
     }
 
     private MessageDto convertToDto(Message message) {
-        return MessageDto.builder()
-                .id(message.getId())
-                .chatId(message.getChat().getChatId())
-                .sender(message.getSender())
-                .recipient(message.getRecipient())
-                .content(message.getContent())
-                .type(message.getType())
-                .createdAt(message.getCreatedAt())
-                .read(message.isRead())
-                .build();
+        return MessageDto.builder().id(message.getId()).chatId(message.getChat().getChatId()).sender(message.getSender()).recipient(message.getRecipient()).content(message.getContent()).type(message.getType()).createdAt(message.getCreatedAt()).read(message.isRead()).build();
     }
 }

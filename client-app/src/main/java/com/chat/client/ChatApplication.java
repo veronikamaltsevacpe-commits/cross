@@ -17,14 +17,11 @@ public class ChatApplication {
     private JTextField messageField;
     private final DefaultListModel<String> chatListModel = new DefaultListModel<>();
     private final JList<String> chatList = new JList<>(chatListModel);
-
     private final AuthService api = new AuthService("");
     private final WebSocketService ws = new WebSocketService("ws://localhost:8082/ws");
-
     private String currentUser, token, selectedRecipient;
 
     private final Color PRIMARY_COLOR = new Color(0, 132, 255);
-    private final Color SUCCESS_COLOR = new Color(66, 183, 42);
     private final Color BG_COLOR = new Color(240, 242, 245);
     private final Font MAIN_FONT = new Font("Segoe UI", Font.PLAIN, 15);
     private final Font BOLD_FONT = new Font("Segoe UI", Font.BOLD, 15);
@@ -34,53 +31,37 @@ public class ChatApplication {
     }
 
     private void showLogin() {
-        frame = new JFrame("Messenger");
+        frame = new JFrame("Messenger - Login");
         frame.setSize(400, 320);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        JPanel container = new JPanel(new GridBagLayout());
-        container.setBackground(BG_COLOR);
-        container.setBorder(new EmptyBorder(20, 30, 20, 30));
-
+        JPanel c = new JPanel(new GridBagLayout());
+        c.setBackground(BG_COLOR); c.setBorder(new EmptyBorder(20, 30, 20, 30));
         GridBagConstraints g = new GridBagConstraints();
         g.fill = GridBagConstraints.HORIZONTAL; g.insets = new Insets(8, 8, 8, 8);
 
-        JLabel title = new JLabel("Welcome", SwingConstants.CENTER);
-        title.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        g.gridx=0; g.gridy=0; g.gridwidth=2; container.add(title, g);
+        JLabel t = new JLabel("Welcome", SwingConstants.CENTER);
+        t.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        g.gridx=0; g.gridy=0; g.gridwidth=2; c.add(t, g);
 
-        JTextField u = new JTextField(15);
-        u.setFont(MAIN_FONT);
-        u.setBorder(BorderFactory.createCompoundBorder(new LineBorder(Color.LIGHT_GRAY), new EmptyBorder(8,8,8,8)));
+        JTextField u = new JTextField(15); u.setFont(MAIN_FONT);
+        JPasswordField p = new JPasswordField(15); p.setFont(MAIN_FONT);
 
-        JPasswordField pw = new JPasswordField(15);
-        pw.setFont(MAIN_FONT);
-        pw.setBorder(BorderFactory.createCompoundBorder(new LineBorder(Color.LIGHT_GRAY), new EmptyBorder(8,8,8,8)));
+        g.gridwidth=1; g.gridy=1; c.add(new JLabel("User:"), g); g.gridx=1; c.add(u, g);
+        g.gridx=0; g.gridy=2; c.add(new JLabel("Pass:"), g); g.gridx=1; c.add(p, g);
 
-        g.gridwidth=1; g.gridy=1; container.add(new JLabel("Username:"), g);
-        g.gridx=1; container.add(u, g);
-
-        g.gridx=0; g.gridy=2; container.add(new JLabel("Password:"), g);
-        g.gridx=1; container.add(pw, g);
-
-        JButton lb = createStyledButton("Log In", PRIMARY_COLOR);
-        lb.addActionListener(e -> auth(u.getText(), new String(pw.getPassword()), true));
-
-        JButton rb = createStyledButton("Sign Up", SUCCESS_COLOR);
-        rb.addActionListener(e -> auth(u.getText(), new String(pw.getPassword()), false));
+        JButton lb = createBtn("Log In", PRIMARY_COLOR);
+        lb.addActionListener(e -> auth(u.getText(), new String(p.getPassword()), true));
+        JButton rb = createBtn("Sign Up", new Color(66, 183, 42));
+        rb.addActionListener(e -> auth(u.getText(), new String(p.getPassword()), false));
 
         JPanel bp = new JPanel(new GridLayout(1, 2, 10, 0));
         bp.setBackground(BG_COLOR); bp.add(lb); bp.add(rb);
+        g.gridx=0; g.gridy=3; g.gridwidth=2; c.add(bp, g);
 
-        g.gridx=0; g.gridy=3; g.gridwidth=2; container.add(bp, g);
-
-        frame.add(container);
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
+        frame.add(c); frame.setLocationRelativeTo(null); frame.setVisible(true);
     }
 
     private void auth(String u, String p, boolean l) {
-        if(u.isEmpty() || p.isEmpty()) return;
         try {
             AuthResponse r = l ? api.login(new AuthRequest(u, p)) : api.register(new AuthRequest(u, p));
             this.token = r.getToken(); this.currentUser = r.getUsername();
@@ -97,80 +78,36 @@ public class ChatApplication {
 
         JPanel left = new JPanel(new BorderLayout());
         left.setBackground(Color.WHITE);
-        left.setBorder(new MatteBorder(0, 0, 0, 1, Color.LIGHT_GRAY));
         left.setPreferredSize(new Dimension(250, 0));
-
-        chatList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        chatList.setFont(BOLD_FONT);
-        chatList.setFixedCellHeight(50);
-        chatList.setSelectionBackground(new Color(231, 243, 255));
-        chatList.setSelectionForeground(PRIMARY_COLOR);
+        chatList.setFont(BOLD_FONT); chatList.setFixedCellHeight(50);
         chatList.addListSelectionListener(e -> { if(!e.getValueIsAdjusting()) loadChatHistory(chatList.getSelectedValue()); });
-
-        JLabel sideTitle = new JLabel("  Recent Chats");
-        sideTitle.setPreferredSize(new Dimension(0, 50));
-        sideTitle.setFont(BOLD_FONT);
-
-        left.add(sideTitle, BorderLayout.NORTH);
+        left.add(new JLabel("  Recent Chats"), BorderLayout.NORTH);
         left.add(new JScrollPane(chatList), BorderLayout.CENTER);
-
-        JButton addBtn = createStyledButton("+ New Message", PRIMARY_COLOR);
-        addBtn.addActionListener(e -> {
-            String t = JOptionPane.showInputDialog("Recipient username:");
-            if(t != null && !t.isEmpty()) {
-                if(!chatListModel.contains(t)) chatListModel.addElement(t);
-                chatList.setSelectedValue(t, true);
-            }
+        JButton add = createBtn("+ New Message", PRIMARY_COLOR);
+        add.addActionListener(e -> {
+            String t = JOptionPane.showInputDialog("Username:");
+            if(t != null && !t.isEmpty()) { if(!chatListModel.contains(t)) chatListModel.addElement(t); chatList.setSelectedValue(t, true); }
         });
         JPanel bp = new JPanel(new BorderLayout()); bp.setBorder(new EmptyBorder(10,10,10,10));
-        bp.setBackground(Color.WHITE); bp.add(addBtn);
-        left.add(bp, BorderLayout.SOUTH);
+        bp.setBackground(Color.WHITE); bp.add(add); left.add(bp, BorderLayout.SOUTH);
 
         JPanel right = new JPanel(new BorderLayout());
-        right.setBackground(BG_COLOR);
+        chatArea = new JTextArea(); chatArea.setEditable(false); chatArea.setFont(MAIN_FONT);
+        chatArea.setBackground(BG_COLOR); chatArea.setMargin(new Insets(10,10,10,10));
+        right.add(new JScrollPane(chatArea), BorderLayout.CENTER);
 
-        chatArea = new JTextArea();
-        chatArea.setEditable(false);
-        chatArea.setFont(MAIN_FONT);
-        chatArea.setLineWrap(true);
-        chatArea.setWrapStyleWord(true);
-        chatArea.setMargin(new Insets(10, 15, 10, 15));
-        chatArea.setBackground(BG_COLOR);
+        JPanel inpArea = new JPanel(new BorderLayout(10, 0));
+        inpArea.setBorder(new EmptyBorder(10,10,10,10)); inpArea.setBackground(Color.WHITE);
+        messageField = new JTextField(); messageField.setFont(MAIN_FONT); messageField.addActionListener(e -> send());
+        JButton sBtn = createBtn("Send", PRIMARY_COLOR); sBtn.addActionListener(e -> send());
+        inpArea.add(messageField, BorderLayout.CENTER); inpArea.add(sBtn, BorderLayout.EAST);
+        right.add(inpArea, BorderLayout.SOUTH);
 
-        JScrollPane scroll = new JScrollPane(chatArea);
-        scroll.setBorder(null);
-        right.add(scroll, BorderLayout.CENTER);
-
-        JPanel inputArea = new JPanel(new BorderLayout(10, 0));
-        inputArea.setBackground(Color.WHITE);
-        inputArea.setBorder(new EmptyBorder(15, 15, 15, 15));
-
-        messageField = new JTextField();
-        messageField.setFont(MAIN_FONT);
-        messageField.setBorder(BorderFactory.createCompoundBorder(new LineBorder(Color.LIGHT_GRAY), new EmptyBorder(8,10,8,10)));
-        messageField.addActionListener(e -> send());
-
-        JButton sendBtn = createStyledButton("Send", PRIMARY_COLOR);
-        sendBtn.setPreferredSize(new Dimension(100, 40));
-        sendBtn.addActionListener(e -> send());
-
-        inputArea.add(messageField, BorderLayout.CENTER);
-        inputArea.add(sendBtn, BorderLayout.EAST);
-        right.add(inputArea, BorderLayout.SOUTH);
-
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
-        split.setDividerSize(1);
-        frame.add(split);
-
-        JMenuBar mb = new JMenuBar();
-        JMenu m = new JMenu("Account");
-        JMenuItem lo = new JMenuItem("Log Out");
+        frame.add(new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right));
+        JMenuBar mb = new JMenuBar(); JMenu m = new JMenu("Account"); JMenuItem lo = new JMenuItem("Logout");
         lo.addActionListener(e -> { frame.dispose(); showLogin(); });
-        m.add(lo); mb.add(m);
-        frame.setJMenuBar(mb);
-
-        frame.setLocationRelativeTo(null);
-        frame.setVisible(true);
+        m.add(lo); mb.add(m); frame.setJMenuBar(mb);
+        frame.setLocationRelativeTo(null); frame.setVisible(true);
     }
 
     private void refreshChats() {
@@ -178,13 +115,8 @@ public class ChatApplication {
             try {
                 List<ChatDto> chats = api.getMyChats(token);
                 SwingUtilities.invokeLater(() -> {
-                    String sel = chatList.getSelectedValue();
-                    chatListModel.clear();
-                    for (ChatDto c : chats) {
-                        for (String p : c.getParticipants()) if (!p.equals(currentUser) && !chatListModel.contains(p)) {
-                            chatListModel.addElement(p);
-                        }
-                    }
+                    String sel = chatList.getSelectedValue(); chatListModel.clear();
+                    for (ChatDto c : chats) for (String p : c.getParticipants()) if (!p.equals(currentUser)) chatListModel.addElement(p);
                     if (sel != null) chatList.setSelectedValue(sel, true);
                 });
             } catch (Exception ignored) {}
@@ -194,16 +126,15 @@ public class ChatApplication {
     private void loadChatHistory(String target) {
         if (target == null) return;
         this.selectedRecipient = target;
-        chatArea.setText("\n  Connecting...");
         new Thread(() -> {
             try {
                 List<MessageDto> msgs = api.getMessages(token, generateChatId(currentUser, target));
                 SwingUtilities.invokeLater(() -> {
                     chatArea.setText("");
-                    for (int i = msgs.size() - 1; i >= 0; i--) displayMessage(msgs.get(i));
-                    chatArea.append("\n --- Previous messages with " + target + " ---\n\n");
+                    for (int i = msgs.size() - 1; i >= 0; i--) display(msgs.get(i));
+                    chatArea.append("\n --- Chat with " + target + " ---\n");
                 });
-            } catch (Exception e) { SwingUtilities.invokeLater(() -> chatArea.setText("\n Start chatting!\n")); }
+            } catch (Exception e) { SwingUtilities.invokeLater(() -> chatArea.setText("Start chatting with " + target + "!\n")); }
         }).start();
     }
 
@@ -212,46 +143,28 @@ public class ChatApplication {
         String t = messageField.getText().trim();
         if (t.isEmpty()) return;
         MessageDto m = MessageDto.builder().sender(currentUser).recipient(selectedRecipient).content(t).type(MessageType.TEXT).createdAt(LocalDateTime.now()).build();
-        ws.sendPrivateMessage(m);
-        displayMessage(m);
-        messageField.setText("");
+        ws.sendPrivateMessage(m); display(m); messageField.setText("");
     }
 
     private void handleIncomingMessage(MessageDto m) {
         SwingUtilities.invokeLater(() -> {
-            if (m.getSender().equals(selectedRecipient)) displayMessage(m);
+            if (m.getSender().equals(selectedRecipient)) display(m);
             refreshChats();
         });
     }
 
-    private void displayMessage(MessageDto m) {
-        String p = m.getSender().equals(currentUser) ? "You: " : m.getSender() + ": ";
-        chatArea.append(" " + p + m.getContent() + "\n");
+    private void display(MessageDto m) {
+        chatArea.append((m.getSender().equals(currentUser) ? "Me: " : m.getSender() + ": ") + m.getContent() + "\n");
         chatArea.setCaretPosition(chatArea.getDocument().getLength());
     }
 
-    private JButton createStyledButton(String text, Color bg) {
-        JButton b = new JButton(text);
-        b.setFont(BOLD_FONT);
-        b.setForeground(Color.WHITE);
-        b.setBackground(bg);
-        b.setOpaque(true);
-        b.setBorderPainted(false);
-        b.setFocusPainted(false);
-        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    private JButton createBtn(String t, Color bg) {
+        JButton b = new JButton(t); b.setFont(BOLD_FONT); b.setForeground(Color.WHITE);
+        b.setBackground(bg); b.setOpaque(true); b.setBorderPainted(false);
         return b;
     }
 
     private String generateChatId(String u1, String u2) {
         String[] a = {u1, u2}; Arrays.sort(a); return a[0] + "_" + a[1];
-    }
-
-    static class MatteBorder extends EmptyBorder {
-        private final Color color;
-        public MatteBorder(int t, int l, int b, int r, Color c) { super(t, l, b, r); this.color = c; }
-        @Override
-        public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
-            g.setColor(color); g.drawLine(w - 1, 0, w - 1, h);
-        }
     }
 }
